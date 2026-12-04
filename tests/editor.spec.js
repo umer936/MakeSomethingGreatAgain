@@ -48,9 +48,66 @@ test('edits live, treats markup as text, fits long words, and handles blank inpu
   expect(await snapshot(page)).toBe(original);
 });
 
-test('downloads an actual 1200 by 800 PNG with a safe filename', async ({ page }) => {
+test('preserves the original typography, frame artwork, and full-width layout', async ({ page }) => {
+  await openEditor(page);
+  expect(await page.evaluate(() => document.fonts.check('400 40px Montserrat'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('400 90px "Old Standard TT"'))).toBe(true);
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(page.locator('canvas')).toHaveCSS('border-radius', '0px');
+  const width = await page.locator('canvas').evaluate((canvas) => canvas.getBoundingClientRect().width);
+  expect(width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+  const mobile = width < 768;
+  await page.locator('canvas').evaluate((canvas) => {
+    const context = canvas.getContext('2d');
+    window.originalDraws = [];
+    const fillText = context.fillText.bind(context);
+    const drawImage = context.drawImage.bind(context);
+    context.fillText = (text, ...args) => {
+      window.originalDraws.push({ text, font: context.font, spacing: context.letterSpacing });
+      fillText(text, ...args);
+    };
+    context.drawImage = (image, ...args) => {
+      if (image.src.endsWith('/message-frame.png')) window.originalDraws.push({ frame: args });
+      drawImage(image, ...args);
+    };
+  });
+  await page.getByLabel('Make what great again?').fill('Mars');
+  const draws = await page.evaluate(() => window.originalDraws);
+  if (mobile) {
+    const frame = draws.find((draw) => draw.frame).frame;
+    expect(frame[0]).toBeCloseTo(width * 0.04);
+    expect(frame[2]).toBeCloseTo(width * 0.92);
+    const height = await page.locator('canvas').evaluate((canvas) => canvas.getBoundingClientRect().height);
+    expect(Math.abs(frame[3] - (height - 26))).toBeLessThan(0.5);
+  } else {
+    expect(draws).toContainEqual({ frame: [20, 346, 531, 284] });
+    await expect(page.locator('canvas')).toHaveCSS('height', '680px');
+  }
+  expect(draws).toContainEqual({ text: 'MAKE', font: `${mobile ? 20 : 40}px Montserrat`, spacing: `${mobile ? 4 : 8}px` });
+  expect(draws).toContainEqual({ text: 'GREAT AGAIN!', font: `${mobile ? 20 : 40}px Montserrat`, spacing: `${mobile ? 4 : 8}px` });
+  const subject = draws.find((draw) => draw.text === 'MARS');
+  expect(subject.font).toContain(`${mobile ? 50 : 90}px`);
+  expect(subject.font).toContain('Old Standard TT');
+  expect(subject.spacing).toBe('0px');
+});
+
+test('can hide and restore the toolbar, including by double-clicking the preview', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('button', { name: 'Hide toolbar' }).click();
+  await expect(page.locator('#editor-controls')).toBeHidden();
+  await page.getByRole('button', { name: 'Show toolbar' }).click();
+  await expect(page.locator('#editor-controls')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide toolbar' }).click();
+  await page.locator('canvas').dblclick();
+  await expect(page.getByLabel('Make what great again?')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Hide toolbar' })).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('downloads a 1200-pixel-wide PNG matching the preview proportions with a safe filename', async ({ page }) => {
   await openEditor(page);
   await page.getByLabel('Make what great again?').fill('Weekends / again!');
+  const height = await page.locator('canvas').evaluate((canvas) => canvas.height);
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PNG' }).click();
   const download = await downloadEvent;
@@ -58,7 +115,7 @@ test('downloads an actual 1200 by 800 PNG with a safe filename', async ({ page }
   const data = await readFile(await download.path());
   expect([...data.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   expect(data.readUInt32BE(16)).toBe(1200);
-  expect(data.readUInt32BE(20)).toBe(800);
+  expect(data.readUInt32BE(20)).toBe(height);
 });
 
 test('accepts a local image without uploading it and resets all controls', async ({ page }) => {
@@ -75,7 +132,7 @@ test('accepts a local image without uploading it and resets all controls', async
   expect(network.filter((url) => !url.startsWith('blob:'))).toEqual([]);
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Background ready');
-  await expect(page.getByLabel('Make what great again?')).toHaveValue('Something');
+  await expect(page.getByLabel('Make what great again?')).toHaveValue('edit text');
   await expect(page.getByLabel('Or use an image URL')).toHaveValue('');
   expect(await page.locator('#upload').evaluate((input) => input.files.length)).toBe(0);
   expect(await snapshot(page)).toBe(original);

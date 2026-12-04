@@ -10,6 +10,8 @@
   const status = document.getElementById('status');
   const maxFileSize = 15 * 1024 * 1024;
   let background = null;
+  let frame = null;
+  let artworkReady = false;
   let requestId = 0;
   let loading = false;
   let exporting = false;
@@ -25,11 +27,11 @@
   }
 
   function updateDownload() {
-    download.disabled = loading || exporting;
+    download.disabled = !artworkReady || loading || exporting;
   }
 
   function getText() {
-    return message.value.replace(/\s+/gu, ' ').trim() || 'Something';
+    return message.value.replace(/\s+/gu, ' ').trim() || 'edit text';
   }
 
   // Wrap words where possible, but also handle long words without clipping.
@@ -57,44 +59,65 @@
   }
 
   function render() {
-    const { width, height } = canvas;
-    const gradient = context.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, '#1e365a');
-    gradient.addColorStop(1, '#8a273b');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, width, height);
+    const width = canvas.getBoundingClientRect().width;
+    if (!width) return;
+    const mobile = width < 768;
+    const responsive = width <= 1024;
+    const imageHeight = background ? background.naturalHeight * width / background.naturalWidth : width * 680 / 1200;
+    const height = responsive ? imageHeight : 680;
+    const scale = canvas.width / width;
+    const outputHeight = Math.max(1, Math.round(height * scale));
+    if (canvas.height !== outputHeight) canvas.height = outputHeight;
+    canvas.style.height = `${height}px`;
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    context.fillStyle = '#000000';
+    context.fillRect(0, 0, width, canvas.height / scale);
     if (background) {
-      // Center-crop to fill a consistent output size without stretching.
-      const scale = Math.max(width / background.naturalWidth, height / background.naturalHeight);
-      const imageWidth = background.naturalWidth * scale;
-      const imageHeight = background.naturalHeight * scale;
-      context.drawImage(background, (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight);
+      // The original hero fills the width, with overflow clipped at the bottom.
+      context.drawImage(background, 0, 0, width, imageHeight);
     }
 
-    context.fillStyle = 'rgba(0, 0, 0, 0.72)';
-    context.fillRect(32, 440, 600, 328);
-    context.strokeStyle = '#ffffff';
-    context.lineWidth = 3;
-    context.strokeRect(44, 452, 576, 304);
+    // Original desktop and mobile .hero_message rules, in CSS pixels.
+    const frameWidth = mobile ? width * 0.92 : 531;
+    const frameHeight = mobile ? Math.max(1, height - 26) : 284;
+    const left = mobile ? width * 0.04 : 20;
+    const top = mobile ? height * 0.96 - frameHeight : height - 50 - 284;
+    const center = left + frameWidth / 2;
+    if (frame) context.drawImage(frame, left, top, frameWidth, frameHeight);
     context.fillStyle = '#ffffff';
     context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.font = 'bold 38px Arial, sans-serif';
-    context.fillText('MAKE', 332, 490);
-    context.fillText('GREAT AGAIN!', 332, 714);
+    context.textBaseline = 'alphabetic';
+
+    // Match CSS line-height positioning rather than centering font ink bounds.
+    function drawLine(text, lineTop, font, lineHeight, spacing = 0) {
+      context.font = font;
+      context.letterSpacing = `${spacing}px`;
+      const metrics = context.measureText(text);
+      const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
+      const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
+      const baseline = lineTop + (lineHeight - ascent - descent) / 2 + ascent;
+      context.fillText(text, center, baseline);
+    }
+
+    const outerSize = mobile ? 20 : 40;
+    const outerLineHeight = mobile ? 45 : 50;
+    drawLine('MAKE', top + (mobile ? 20 : 40), `400 ${outerSize}px Montserrat`, outerLineHeight, outerSize * 0.2);
+    drawLine('GREAT AGAIN!', top + (mobile ? 110 : 190), `400 ${outerSize}px Montserrat`, outerLineHeight, outerSize * 0.2);
 
     const text = getText();
+    const displayText = text.toUpperCase();
+    context.letterSpacing = '0px';
     let lines;
-    let fontSize = 88;
+    let fontSize = mobile ? 50 : 90;
     do {
-      context.font = `${fontSize}px Georgia, serif`;
-      lines = wrapText(text, 528);
-      if (lines.length * fontSize * 1.12 <= 156) break;
+      context.font = `400 ${fontSize}px "Old Standard TT"`;
+      lines = wrapText(displayText, frameWidth - 20);
+      if (lines.length === 1 || lines.length * fontSize * 1.12 <= (mobile ? 70 : 110)) break;
       fontSize -= 2;
     } while (fontSize > 12);
-    const lineHeight = fontSize * 1.12;
+    const lineHeight = lines.length === 1 ? outerLineHeight : fontSize * 1.12;
     lines.forEach((line, index) => {
-      context.fillText(line, 332, 598 + (index - (lines.length - 1) / 2) * lineHeight, 528);
+      drawLine(line, top + (mobile ? 87.5 : 140) + (index - lines.length / 2) * lineHeight, `400 ${fontSize}px "Old Standard TT"`, lineHeight);
     });
     canvas.setAttribute('aria-label', `Make ${text} Great Again!`);
   }
@@ -149,6 +172,21 @@
   }
 
   message.addEventListener('input', render);
+  window.addEventListener('resize', render);
+  canvas.addEventListener('dblclick', () => {
+    document.getElementById('editor-controls').hidden = false;
+    document.getElementById('toggle-controls').setAttribute('aria-expanded', 'true');
+    document.getElementById('toggle-controls').textContent = 'Hide toolbar';
+    message.focus();
+    message.select();
+  });
+
+  document.getElementById('toggle-controls').addEventListener('click', (event) => {
+    const controls = document.getElementById('editor-controls');
+    controls.hidden = !controls.hidden;
+    event.currentTarget.setAttribute('aria-expanded', String(!controls.hidden));
+    event.currentTarget.textContent = controls.hidden ? 'Show toolbar' : 'Hide toolbar';
+  });
 
   upload.addEventListener('change', () => {
     const file = upload.files[0];
@@ -178,7 +216,7 @@
   });
 
   document.getElementById('reset').addEventListener('click', () => {
-    message.value = 'Something';
+    message.value = 'edit text';
     upload.value = '';
     imageUrl.value = '';
     background = null;
@@ -217,4 +255,18 @@
 
   render();
   void setBackground('assets/default-background.jpg', { initial: true });
+
+  // Wait for the original fonts and frame before enabling export.
+  void Promise.allSettled([
+    document.fonts.load('400 40px Montserrat'),
+    document.fonts.load('400 90px "Old Standard TT"'),
+    loadImage('assets/message-frame.png').then((image) => { frame = image; })
+  ]).then((results) => {
+    artworkReady = true;
+    render();
+    updateDownload();
+    if (results.some((result) => result.status === 'rejected')) {
+      notify('Some original artwork or fonts could not load. Reload the page to restore the original appearance.', true);
+    }
+  });
 })();

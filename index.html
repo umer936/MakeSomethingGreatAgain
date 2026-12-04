@@ -11,43 +11,51 @@
 </head>
 <body>
 <main>
-  <header>
-    <p class="eyebrow">A meme generator from 2015</p>
-    <h1>Make <span>Something</span> Great Again</h1>
-    <p>A parody of Trump’s campaign slogan, inspired by the Straight Outta Compton meme generator.</p>
-    <p>For example: a Mars rover in the background, with “MAKE MARS GREAT AGAIN” over it.</p>
-  </header>
-  <div class="editor">
-    <section class="controls" aria-labelledby="editor-title">
-      <h2 id="editor-title">Edit the image</h2>
-      <label for="message">Make what great again?</label>
-      <input id="message" type="text" value="Something" maxlength="80" autocomplete="off" aria-describedby="text-help">
-      <p class="hint" id="text-help">Up to 80 characters. The preview updates as you type.</p>
-      <label for="upload">Choose a background image</label>
-      <input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="upload-help">
-      <p class="hint" id="upload-help">PNG, JPG, WebP, or GIF, up to 15 MB. Files stay in your browser. GIFs use a still frame.</p>
+  <h1 class="visually-hidden">Make Something Great Again</h1>
+  <button id="toggle-controls" type="button" aria-controls="editor-controls" aria-expanded="true">Hide toolbar</button>
+  <section id="editor-controls" class="controls" aria-labelledby="editor-title">
+    <h2 id="editor-title" class="visually-hidden">Edit the image</h2>
+    <div class="toolbar">
+      <div class="field">
+        <label for="message">Make what great again?</label>
+        <input id="message" type="text" value="edit text" maxlength="80" autocomplete="off" aria-describedby="text-help">
+      </div>
+      <div class="field">
+        <label for="upload">Choose a background image</label>
+        <input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="upload-help">
+      </div>
       <form id="background-form">
         <label for="image-url">Or use an image URL</label>
         <div class="url-row">
           <input id="image-url" type="url" placeholder="https://example.com/photo.jpg" aria-describedby="url-help" required>
           <button type="submit">Load</button>
         </div>
-        <p class="hint" id="url-help">The host must allow cross-origin image access. If it doesn’t, save the image and choose the file above.</p>
       </form>
       <div class="actions">
         <button id="download" class="primary" type="button" disabled>Download PNG</button>
         <button id="reset" type="button">Reset</button>
       </div>
-      <p id="status" role="status" aria-live="polite">Loading the default background…</p>
-    </section>
-    <section class="preview" aria-labelledby="preview-title">
-      <h2 id="preview-title">Preview</h2>
-      <canvas id="preview" width="1200" height="800" role="img" aria-label="Make Something Great Again!">Your browser needs canvas support to display the image.</canvas>
-      <p class="hint">Your PNG is 1200 × 800 pixels, without any of the editor controls.</p>
-    </section>
-  </div>
+    </div>
+    <details class="help">
+      <summary>Image help</summary>
+      <p id="text-help">Up to 80 characters. Type above or double-click the preview to focus the text field.</p>
+      <p id="upload-help">PNG, JPG, WebP, or GIF, up to 15 MB. Files stay in your browser. GIFs use a still frame.</p>
+      <p id="url-help">Image URLs must allow cross-origin access. If a link fails, choose a local file instead.</p>
+    </details>
+    <p id="status" role="status" aria-live="polite">Loading the default background…</p>
+  </section>
+  <section class="hero" aria-labelledby="preview-title">
+    <h2 id="preview-title" class="visually-hidden">Preview</h2>
+    <canvas id="preview" width="1200" height="680" role="img" aria-label="Make edit text Great Again!">Your browser needs canvas support to display the image.</canvas>
+  </section>
   <noscript><p class="notice">Enable JavaScript to edit and download your image. There is no server-side processing.</p></noscript>
-  <footer><a href="https://github.com/umer936/MakeSomethingGreatAgain">Source &amp; project history</a> · No signup, ads, or tracking.</footer>
+  <footer>
+    <a href="https://github.com/umer936/MakeSomethingGreatAgain">Source</a>
+    <details>
+      <summary>About</summary>
+      <p>A 2015 parody of Trump’s campaign slogan, inspired by the Straight Outta Compton meme generator. For example: a Mars rover with “MAKE MARS GREAT AGAIN”.</p>
+    </details>
+  </footer>
 </main>
 </body>
 </html>
