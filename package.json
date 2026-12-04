@@ -1,0 +1,12 @@
+{
+  "name": "make-something-great-again",
+  "private": true,
+  "scripts": {
+    "start": "node tests/server.mjs",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

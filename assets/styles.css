@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f5f5f5;
+  background: #101218;
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1440px; margin: auto; padding: clamp(16px, 4vw, 56px); }
+header { margin-bottom: 32px; }
+h1 { font-size: clamp(1.9rem, 4vw, 3.5rem); line-height: 1.15; margin: 12px 0; }
+h1 span, a { color: #a9c5ff; }
+h2 { font-size: 1.2rem; margin: 0 0 20px; }
+p { margin: 10px 0; }
+.eyebrow { color: #a9c5ff; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; }
+.editor { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.controls { background: #1c202b; border: 1px solid #363d4d; border-radius: 16px; padding: 24px; min-width: 0; }
+label { display: block; font-weight: 650; margin-bottom: 8px; }
+input, button { font: inherit; border: 1px solid #69768e; border-radius: 8px; min-height: 44px; }
+input { width: 100%; min-width: 0; padding: 10px; background: #101218; color: inherit; }
+input[type="file"] { font-size: .85rem; }
+input::file-selector-button { cursor: pointer; margin-right: 8px; padding: 6px; }
+button { cursor: pointer; padding: 10px 14px; background: #30394b; color: #fff; font-weight: 650; }
+button:hover { background: #424e65; }
+button:disabled { opacity: .55; cursor: wait; }
+.primary { color: #111827; background: #a9c5ff; border-color: #a9c5ff; }
+.primary:hover { background: #c6d8ff; }
+:focus-visible { outline: 3px solid #ffdc80; outline-offset: 3px; }
+.hint { font-size: .85rem; color: #c0c6d3; margin: 8px 0 24px; }
+.url-row, .actions { display: flex; gap: 8px; }
+.actions { flex-wrap: wrap; }
+#status { font-size: .9rem; min-height: 3em; margin: 18px 0 0; overflow-wrap: anywhere; }
+#status[data-error="true"] { color: #ffb6b6; }
+canvas { display: block; width: 100%; height: auto; background: #233554; border-radius: 12px; }
+footer { color: #c0c6d3; font-size: .85rem; margin-top: 40px; }
+.notice { border: 1px solid #ffdc80; padding: 16px; }
+
+@media (max-width: 850px) {
+  .editor { grid-template-columns: 1fr; }
+  .preview { grid-row: 1; }
+  .controls { padding: 20px; }
+}
