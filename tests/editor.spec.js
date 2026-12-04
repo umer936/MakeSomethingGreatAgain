@@ -68,7 +68,7 @@ test('preserves the original typography, frame artwork, and full-width layout', 
       fillText(text, ...args);
     };
     context.drawImage = (image, ...args) => {
-      if (image.src.endsWith('/message-frame.png')) window.originalDraws.push({ frame: args });
+      if (image.src.endsWith('/message-frame.svg')) window.originalDraws.push({ frame: args });
       drawImage(image, ...args);
     };
   });
@@ -107,7 +107,7 @@ test('can hide and restore the toolbar, including by double-clicking the preview
 test('downloads a 1200-pixel-wide PNG matching the preview proportions with a safe filename', async ({ page }) => {
   await openEditor(page);
   await page.getByLabel('Make what great again?').fill('Weekends / again!');
-  const height = await page.locator('canvas').evaluate((canvas) => canvas.height);
+  const height = await page.locator('canvas').evaluate((canvas) => Math.round(1200 * parseFloat(canvas.style.height) / canvas.getBoundingClientRect().width));
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PNG' }).click();
   const download = await downloadEvent;
@@ -116,6 +116,62 @@ test('downloads a 1200-pixel-wide PNG matching the preview proportions with a sa
   expect([...data.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   expect(data.readUInt32BE(16)).toBe(1200);
   expect(data.readUInt32BE(20)).toBe(height);
+});
+
+test('the vector frame has sharp scaled borders, transparent interior, and white stars', async ({ page }) => {
+  await openEditor(page);
+  const response = await page.request.get('assets/message-frame.svg');
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+  const source = await response.text();
+  expect(source).not.toContain('<image');
+  expect(source).not.toContain('base64');
+  const samples = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = 'assets/message-frame.svg';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 531 * 3;
+    canvas.height = 284 * 3;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixel = (x, y) => [...context.getImageData(x, y, 1, 1).data];
+    return {
+      outer: pixel(1, 420), gap: pixel(4, 420), inner: pixel(16, 420),
+      interior: pixel(300, 300), star: pixel(694, 24), bottomStar: pixel(694, 831)
+    };
+  });
+  expect(samples.outer.slice(0, 3)).toEqual([255, 255, 255]);
+  expect(samples.outer[3]).toBeGreaterThanOrEqual(88);
+  expect(samples.outer[3]).toBeLessThanOrEqual(90);
+  expect(samples.inner).toEqual(samples.outer);
+  expect(samples.gap[3]).toBe(0);
+  expect(samples.interior[3]).toBe(0);
+  expect(samples.star).toEqual([255, 255, 255, 255]);
+  expect(samples.bottomStar).toEqual([255, 255, 255, 255]);
+});
+
+test('renders the preview at high DPI while PNG exports stay 1200 pixels wide', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  try {
+    const page = await context.newPage();
+    await openEditor(page);
+    const dimensions = await page.locator('canvas').evaluate((canvas) => ({
+      width: canvas.width, height: canvas.height,
+      cssWidth: canvas.getBoundingClientRect().width, cssHeight: parseFloat(canvas.style.height),
+      ratio: devicePixelRatio
+    }));
+    expect(dimensions.ratio).toBe(2);
+    expect(dimensions.width).toBe(Math.round(dimensions.cssWidth * dimensions.ratio));
+    expect(dimensions.height).toBe(Math.round(dimensions.cssHeight * dimensions.width / dimensions.cssWidth));
+    const event = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PNG' }).click();
+    const data = await readFile(await (await event).path());
+    expect(data.readUInt32BE(16)).toBe(1200);
+    expect(data.readUInt32BE(20)).toBe(Math.round(1200 * dimensions.cssHeight / dimensions.cssWidth));
+  } finally {
+    await context.close();
+  }
 });
 
 test('accepts a local image without uploading it and resets all controls', async ({ page }) => {

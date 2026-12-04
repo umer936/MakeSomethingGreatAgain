@@ -35,7 +35,7 @@
   }
 
   // Wrap words where possible, but also handle long words without clipping.
-  function wrapText(text, maxWidth) {
+  function wrapText(text, maxWidth, context) {
     const lines = [];
     let line = '';
     for (const word of text.split(' ')) {
@@ -58,20 +58,21 @@
     return lines;
   }
 
-  function render() {
-    const width = canvas.getBoundingClientRect().width;
-    if (!width) return;
-    const mobile = width < 768;
+  function getHeight(width) {
     const responsive = width <= 1024;
     const imageHeight = background ? background.naturalHeight * width / background.naturalWidth : width * 680 / 1200;
-    const height = responsive ? imageHeight : 680;
-    const scale = canvas.width / width;
+    return responsive ? imageHeight : 680;
+  }
+
+  function drawComposition(context, target, width, height) {
+    const mobile = width < 768;
+    const imageHeight = background ? background.naturalHeight * width / background.naturalWidth : width * 680 / 1200;
+    const scale = target.width / width;
     const outputHeight = Math.max(1, Math.round(height * scale));
-    if (canvas.height !== outputHeight) canvas.height = outputHeight;
-    canvas.style.height = `${height}px`;
+    if (target.height !== outputHeight) target.height = outputHeight;
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.fillStyle = '#000000';
-    context.fillRect(0, 0, width, canvas.height / scale);
+    context.fillRect(0, 0, width, target.height / scale);
     if (background) {
       // The original hero fills the width, with overflow clipped at the bottom.
       context.drawImage(background, 0, 0, width, imageHeight);
@@ -111,7 +112,7 @@
     let fontSize = mobile ? 50 : 90;
     do {
       context.font = `400 ${fontSize}px "Old Standard TT"`;
-      lines = wrapText(displayText, frameWidth - 20);
+      lines = wrapText(displayText, frameWidth - 20, context);
       if (lines.length === 1 || lines.length * fontSize * 1.12 <= (mobile ? 70 : 110)) break;
       fontSize -= 2;
     } while (fontSize > 12);
@@ -119,7 +120,17 @@
     lines.forEach((line, index) => {
       drawLine(line, top + (mobile ? 87.5 : 140) + (index - lines.length / 2) * lineHeight, `400 ${fontSize}px "Old Standard TT"`, lineHeight);
     });
-    canvas.setAttribute('aria-label', `Make ${text} Great Again!`);
+  }
+
+  function render() {
+    const width = canvas.getBoundingClientRect().width;
+    if (!width) return;
+    const height = getHeight(width);
+    const pixelWidth = Math.max(1, Math.round(width * (window.devicePixelRatio || 1)));
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    canvas.style.height = `${height}px`;
+    drawComposition(context, canvas, width, height);
+    canvas.setAttribute('aria-label', `Make ${getText()} Great Again!`);
   }
 
   function loadImage(source) {
@@ -229,7 +240,13 @@
     updateDownload();
     const filename = `make-${getText().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'something'}-great-again.png`;
     try {
-      canvas.toBlob((blob) => {
+      const output = document.createElement('canvas');
+      output.width = 1200;
+      const outputContext = output.getContext('2d');
+      if (!outputContext) throw new Error('Canvas export unavailable');
+      const width = canvas.getBoundingClientRect().width;
+      drawComposition(outputContext, output, width, getHeight(width));
+      output.toBlob((blob) => {
         exporting = false;
         updateDownload();
         if (!blob) {
@@ -260,7 +277,7 @@
   void Promise.allSettled([
     document.fonts.load('400 40px Montserrat'),
     document.fonts.load('400 90px "Old Standard TT"'),
-    loadImage('assets/message-frame.png').then((image) => { frame = image; })
+    loadImage('assets/message-frame.svg').then((image) => { frame = image; })
   ]).then((results) => {
     artworkReady = true;
     render();

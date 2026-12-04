@@ -15,7 +15,7 @@ Originally made in October 2015 for makesomethinggreatagain.com. Now maintained 
 3. Select **Download PNG** to save a **1200-pixel-wide** image with the preview’s proportions. Only the design is exported, not the editor controls.
 4. **Reset** restores the original text and background.
 
-The original Montserrat / Old Standard TT typography, uppercase text, frame artwork, and black full-width layout are retained. The toolbar can be hidden and shown again; double-clicking the preview focuses the text field. The editor works with keyboard, mouse, and touch. On mobile, the browser may offer to open or save the downloaded PNG. The old `/makeamericagreatagain/` URL redirects to the same editor.
+The original Montserrat / Old Standard TT typography, uppercase text, frame design, and black full-width layout are retained. The double border and five-star rows are recreated as SVG paths, so the frame stays sharp instead of stretching a low-resolution bitmap. The preview renders at your screen’s pixel density; PNG downloads remain 1200 pixels wide. The toolbar can be hidden and shown again; double-clicking the preview focuses the text field. The editor works with keyboard, mouse, and touch. On mobile, the browser may offer to open or save the downloaded PNG. The old `/makeamericagreatagain/` URL redirects to the same editor.
 
 ### Images and privacy
 
@@ -24,10 +24,10 @@ The original Montserrat / Old Standard TT typography, uppercase text, frame artw
 - As in the original, backgrounds fill the image width without stretching. The desktop hero is 680 CSS pixels tall and clips image overflow; smaller screens follow the photo’s aspect ratio and use the original mobile text sizes.
 - Remote image hosts must permit **CORS** (cross-origin image access). HTTPS pages also require HTTPS image URLs. If a link fails, download the image yourself and select it as a local file instead.
 - An invalid image leaves the previous background intact. If the bundled default image is unavailable, the generator still works with a black background.
-- No ads, analytics, external font requests, signup, or runtime JavaScript dependencies. The original photo, frame, and font families are bundled locally. Loading a remote URL contacts that image’s host; hosting providers may also keep normal access logs.
+- No ads, analytics, external font requests, signup, or runtime JavaScript dependencies. The original photo and font families, plus the recreated vector frame, are bundled locally. Loading a remote URL contacts that image’s host; hosting providers may also keep normal access logs.
 - There is no backend, public gallery, social-network integration, or leaderboard. Download your PNG and share it wherever you like.
 
-Use images you have permission to use. The bundled photo and frame are the existing project assets, previously loaded from `https://i.imgur.com/AbKxFxp.jpg` and `https://i.imgur.com/EKeTEzD.png`; bundling them does not change their ownership or grant additional rights. Montserrat and Old Standard TT are distributed under the SIL Open Font License; their licenses are included in `assets/fonts/`.
+Use images you have permission to use. The bundled photo is the existing project asset, previously loaded from `https://i.imgur.com/AbKxFxp.jpg`; bundling it does not change its ownership or grant additional rights. The SVG frame recreates the geometry of the original `https://i.imgur.com/EKeTEzD.png` asset. Montserrat and Old Standard TT are distributed under the SIL Open Font License; their licenses are included in `assets/fonts/`.
 
 ## Run locally
 
@@ -57,7 +57,7 @@ The deployed app uses native canvas rather than screenshots of the page, so the 
 | `assets/styles.css` | Responsive desktop/mobile layout |
 | `assets/app.js` | Canvas rendering, image loading, validation, and PNG download |
 | `assets/default-background.jpg` | Original background, served locally |
-| `assets/message-frame.png` | Original 531 × 284 frame artwork |
+| `assets/message-frame.svg` | Scalable recreation of the original 531 × 284 frame design |
 | `assets/fonts/` | Original font families and their licenses |
 | `makeamericagreatagain/index.html` | Legacy URL redirect |
 | `tests/` | Local preview server and browser regression tests |
@@ -72,7 +72,7 @@ npm test
 
 On Linux, use `npx playwright install --with-deps chromium firefox webkit` to install browser system dependencies too. `npm run test:ui` opens the interactive runner.
 
-Tests cover original fonts and frame geometry, toolbar hiding/showing, live editing, PNG signatures and dimensions, local files, invalid/oversized files, remote-image CORS, loading timeouts, reset/request races, missing-default fallback, mobile overflow, and the legacy URL under a Pages-style project subpath. The suite runs on Chromium, Firefox, WebKit, and a mobile-sized Chromium viewport. GitHub Actions runs it on pushes to `main` and pull requests.
+Tests cover original fonts and vector frame geometry, high-DPI rendering, toolbar hiding/showing, live editing, PNG signatures and dimensions, local files, invalid/oversized files, remote-image CORS, loading timeouts, reset/request races, missing-default fallback, mobile overflow, and the legacy URL under a Pages-style project subpath. The suite runs on Chromium, Firefox, WebKit, and a mobile-sized Chromium viewport. GitHub Actions runs it on pushes to `main` and pull requests.
 
 ## Deploy with GitHub Pages
 

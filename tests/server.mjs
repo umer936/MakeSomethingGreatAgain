@@ -10,7 +10,7 @@ const files = new Map([
   ['makeamericagreatagain/index.html', ['makeamericagreatagain/index.html', 'text/html']],
   ['assets/styles.css', ['assets/styles.css', 'text/css']],
   ['assets/app.js', ['assets/app.js', 'text/javascript']],
-  ['assets/message-frame.png', ['assets/message-frame.png', 'image/png']],
+  ['assets/message-frame.svg', ['assets/message-frame.svg', 'image/svg+xml']],
   ['assets/fonts/montserrat-regular.ttf', ['assets/fonts/montserrat-regular.ttf', 'font/ttf']],
   ['assets/fonts/old-standard-tt-regular.ttf', ['assets/fonts/old-standard-tt-regular.ttf', 'font/ttf']],
   ['assets/default-background.jpg', ['assets/default-background.jpg', 'image/jpeg']]
