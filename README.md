@@ -1,10 +1,12 @@
 # Make Something Great Again
 
-A small, browser-only image generator: **Make _your words_ Great Again!**
+A 2015 parody of Trump’s “Make America Great Again” campaign slogan, inspired by the **Straight Outta Compton** meme generator.
 
 **[Open the generator](https://makesomethinggreatagain.com/)**
 
-Originally made in October 2015 for makesomethinggreatagain.com, inspired by the era’s “STRAIGHT OUTTA _____” generators. Now maintained as a standalone static site, with its original project commits preserved from [umer936.com](https://github.com/umer936/umer936.com).
+The idea: choose a background and replace “America” with something else. Put a Mars rover in the background and write **MAKE MARS GREAT AGAIN**, for example.
+
+Originally made in October 2015 for makesomethinggreatagain.com. Now maintained as a standalone static site, with its original project commits preserved from [umer936.com](https://github.com/umer936/umer936.com). That site only lists the project; the generator is hosted separately on GitHub Pages.
 
 ## Use it
 
@@ -88,3 +90,25 @@ The root `CNAME` file configures `makesomethinggreatagain.com`. Keep it when upd
 4. Wait for DNS verification and certificate provisioning, then enable **Enforce HTTPS**.
 
 Only `CNAME` selects the deployment domain; the browser code does not hard-code a host. If you remove the custom domain through Pages settings, the default project address can serve the site directly again.
+
+### Cloudflare setup for makesomethinggreatagain.com
+
+The GitHub side already has `makesomethinggreatagain.com` selected as the custom domain. Owning the domain through Cloudflare is fine; GitHub Pages hosts the files and Cloudflare manages the DNS. There is no need to transfer the domain or change nameservers.
+
+In **Cloudflare → makesomethinggreatagain.com → DNS → Records**, use these records (TTL: Auto):
+
+| Type | Name | Content / target | Proxy status |
+| --- | --- | --- | --- |
+| A | `@` | `185.199.108.153` | DNS only (gray cloud) |
+| A | `@` | `185.199.109.153` | DNS only (gray cloud) |
+| A | `@` | `185.199.110.153` | DNS only (gray cloud) |
+| A | `@` | `185.199.111.153` | DNS only (gray cloud) |
+| CNAME | `www` | `umer936.github.io` | DNS only (gray cloud) |
+
+- Replace old **web-hosting** A/AAAA/CNAME records for `@` and `www` that conflict with these. Do not leave an old AAAA record routing IPv6 visitors to the previous host. Keep email (MX), verification (TXT), and unrelated subdomain records intact.
+- The `www` target is just `umer936.github.io`, without `https://` or `/MakeSomethingGreatAgain/`. GitHub redirects `www` to the configured apex domain.
+- Keep the records **DNS only** while GitHub checks DNS and provisions its certificate. They can stay DNS only permanently; Cloudflare still manages the domain and DNS.
+- In [the repository’s Pages settings](https://github.com/umer936/MakeSomethingGreatAgain/settings/pages), wait for a successful DNS check and certificate, then turn on **Enforce HTTPS**. Visitors using `http://makesomethinggreatagain.com/` will then redirect to HTTPS.
+- If Cloudflare has redirect rules sending this hostname to the old host or back to HTTP, remove or update those specific rules.
+
+Before switching records, verifying the domain in your GitHub account’s **Settings → Pages** with GitHub’s TXT record is recommended. DNS and certificate changes can take time to propagate. If the previous site still appears afterward, check DNS and any old hosting/proxy cache rather than changing the app code.
